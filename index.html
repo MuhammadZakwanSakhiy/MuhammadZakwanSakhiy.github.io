@@ -3,20 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Visualisasi Data Plotly</title>
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
 </head>
 <body>
-    <div id="test"></div>
+    <div id="myplot"></div>
     
     <script>
-        var data = [{
-        x: [0, 10, 20, 30, 40, 50],
-        y: [0, 10, 20, 30, 40, 50] }];
-        var layout = {font: {size: 18}};
-        var config = {responsive: true};
-        TESTER = document.getElementById('test');
-        Plotly.newPlot(TESTER, data, layout, config);
+        // Tentukan lokasi elemen container
+        const PLOT = document.getElementById('myplot');
+
+        // 1. Panggil data dari file CSV
+        Plotly.d3.csv("data.csv", function(err, rows) {
+            
+            // 2. Fungsi untuk memproses baris data (unpacking)
+            function unpack(rows, key) {
+                return rows.map(function(row) { return row[key]; });
+            }
+
+            // 3. Masukkan data kolom ke dalam variabel x dan y
+            // 3. Masukkan data kolom yang sesuai dengan file data.csv kamu
+            var data = [{
+                x: unpack(rows, 'Major'),                   // Menggunakan kolom 'Major'
+                y: unpack(rows, 'Time_Saved_Hours_Weekly'), // Menggunakan kolom 'Time_Saved_Hours_Weekly'
+                type: 'bar',                                // Bar chart lebih cocok untuk kategori Major
+                marker: { color: 'blue' }
+            }];
+
+            var layout = {
+                title: 'Waktu yang Dihemat per Jurusan (Data CSV)',
+                xaxis: { title: 'Jurusan' },
+                yaxis: { title: 'Jam per Minggu' },
+                font: { size: 14 }
+            };
+
+            var config = { responsive: true };
+
+            // 4. Gambar Plot
+            Plotly.newPlot(PLOT, data, layout, config);
+        });
     </script>
 </body>
 </html>
