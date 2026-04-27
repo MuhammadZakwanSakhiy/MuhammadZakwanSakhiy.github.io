@@ -1,46 +1,143 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visualisasi Data Plotly</title>
+    <title>Dashboard GKV - Visualisasi AI Mahasiswa</title>
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #003d79 0%, #0056b3 100%);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+        }
+        .chart-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            min-height: 450px;
+        }
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            padding: 20px;
+            color: #555;
+            border-top: 1px solid #ddd;
+        }
+    </style>
 </head>
 <body>
-    <div id="myplot"></div>
-    
-    <script>
-        // Tentukan lokasi elemen container
-        const PLOT = document.getElementById('myplot');
 
-        // 1. Panggil data dari file CSV
+    <div class="header">
+        <h1>Analisis Penggunaan AI dalam Akademik</h1>
+        <p>Proyek Grafika Komputer dan Visualisasi (GKV) - Kelompok Mahasiswa IPB</p>
+    </div>
+
+    <div class="container">
+        <div class="chart-card" id="barPlot"></div>
+
+        <div class="chart-card" id="piePlot"></div>
+
+        <div class="chart-card" id="scatterPlot"></div>
+
+        <div class="chart-card" id="bubblePlot"></div>
+    </div>
+
+    <footer>
+        <p>Sumber Data: <b>data.csv</b> | Departemen Ilmu Komputer IPB [cite: 1, 3]</p>
+    </footer>
+
+    <script>
+        // Menggunakan konsep separation of concerns: logika behavior berada di JS [cite: 303]
         Plotly.d3.csv("data.csv", function(err, rows) {
-            
-            // 2. Fungsi untuk memproses baris data (unpacking)
-            function unpack(rows, key) {
-                return rows.map(function(row) { return row[key]; });
+            if (err) {
+                console.error("Gagal memuat CSV. Pastikan jalankan lewat Live Server!", err);
+                return;
             }
 
-            // 3. Masukkan data kolom ke dalam variabel x dan y
-            // 3. Masukkan data kolom yang sesuai dengan file data.csv kamu
-            var data = [{
-                x: unpack(rows, 'Major'),                   // Menggunakan kolom 'Major'
-                y: unpack(rows, 'Time_Saved_Hours_Weekly'), // Menggunakan kolom 'Time_Saved_Hours_Weekly'
-                type: 'bar',                                // Bar chart lebih cocok untuk kategori Major
-                marker: { color: 'blue' }
-            }];
+            // Fungsi pembantu untuk mengekstrak kolom data [cite: 531]
+            function unpack(rows, key) {
+                return rows.map(row => row[key]);
+            }
 
-            var layout = {
-                title: 'Waktu yang Dihemat per Jurusan (Data CSV)',
+            // Menyiapkan Data
+            const majors = unpack(rows, 'Major');
+            const timeSaved = unpack(rows, 'Time_Saved_Hours_Weekly');
+            const aiTools = unpack(rows, 'Primary_AI_Tool');
+            const gpaPost = unpack(rows, 'GPA_Post_AI');
+            const age = unpack(rows, 'Age');
+            const frequency = unpack(rows, 'Task_Frequency_Daily');
+            const confidence = unpack(rows, 'Career_Confidence_Score');
+
+            const config = { responsive: true };
+
+            // 1. BAR CHART: Efisiensi per Jurusan
+            Plotly.newPlot('barPlot', [{
+                x: majors,
+                y: timeSaved,
+                type: 'bar',
+                marker: { color: '#1a5fb4' }
+            }], { 
+                title: '<b>Efisiensi Waktu per Jurusan</b>',
                 xaxis: { title: 'Jurusan' },
-                yaxis: { title: 'Jam per Minggu' },
-                font: { size: 14 }
-            };
+                yaxis: { title: 'Jam/Minggu' }
+            }, config);
 
-            var config = { responsive: true };
+            // 2. PIE CHART: Dominasi Alat AI
+            Plotly.newPlot('piePlot', [{
+                labels: aiTools,
+                values: aiTools.map(() => 1),
+                type: 'pie',
+                hole: 0.4
+            }], { 
+                title: '<b>Alat AI yang Paling Banyak Digunakan</b>'
+            }, config);
 
-            // 4. Gambar Plot
-            Plotly.newPlot(PLOT, data, layout, config);
+            // 3. SCATTER PLOT: Korelasi Waktu Hemat vs IPK 
+            Plotly.newPlot('scatterPlot', [{
+                x: timeSaved,
+                y: gpaPost,
+                mode: 'markers',
+                type: 'scatter',
+                marker: { size: 10, color: '#e67e22' }
+            }], {
+                title: '<b>Korelasi Waktu Hemat vs IPK Akhir</b>',
+                xaxis: { title: 'Waktu yang Dihemat (Jam)' },
+                yaxis: { title: 'IPK (Post AI)' }
+            }, config);
+
+            // 4. BUBBLE CHART: Usia vs Frekuensi vs Kepercayaan Karier [cite: 479, 481]
+            Plotly.newPlot('bubblePlot', [{
+                x: age,
+                y: frequency,
+                mode: 'markers',
+                marker: {
+                    size: confidence.map(c => c * 5), // Ukuran gelembung berdasarkan skor kepercayaan
+                    color: age,
+                    colorscale: 'Viridis'
+                },
+                type: 'scatter'
+            }], {
+                title: '<b>Analisis Penggunaan: Usia vs Frekuensi</b>',
+                xaxis: { title: 'Usia Mahasiswa' },
+                yaxis: { title: 'Frekuensi Tugas/Hari' }
+            }, config);
         });
     </script>
 </body>
